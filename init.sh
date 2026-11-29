@@ -260,15 +260,22 @@ install_zscroll() {
 
 function install_ranger_plugins() {
   local dir="$BASE_DIR/config/ranger/plugins"
-  declare -A plugins=(
-    [ranger-archives]="https://github.com/maxbrunet/ranger-archives"
-    [ranger_devicons]="https://github.com/alexanderjeurissen/ranger_devicons"
-    [ranger-fzf-filter]="https://github.com/MuXiu1997/ranger-fzf-filter"
-    [ranger-fzf-marks]="https://github.com/laggardkernel/ranger-fzf-marks"
+  local plugins=(
+    "maximtrp/ranger-archives"
+    "alexanderjeurissen/ranger_devicons"
+    "MuXiu1997/ranger-fzf-filter"
+    "laggardkernel/ranger-fzf-marks"
+    "jchook/ranger-zoxide"
   )
-  for name in "${!plugins[@]}"; do
-    [[ -d "$dir/$name" ]] || git clone --depth 1 "${plugins[$name]}" "$dir/$name"
+
+  mkdir -p "$dir" || return 1
+
+  local plugin
+  for plugin in "${plugins[@]}"; do
+    [[ -d "$dir/${plugin##*/}" ]] && continue
+    git -C "$dir" clone --depth 1 "https://github.com/$plugin.git" || return 1
   done
+
   success "Ranger plugins installed."
 }
 
