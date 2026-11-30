@@ -68,9 +68,16 @@ description = "btop"
 # Search pane content with the same keys as tmux.
 [[keys.command]]
 key = "prefix+shift+s"
-type = "plugin_action"
-command = "copy-search.search"
+type = "shell"
+command = '"${HERDR_BIN_PATH:-herdr}" plugin pane open --plugin copy-search --entrypoint search --focus'
 description = "search forward"
+
+# copy-search has no backward entrypoint: open its copy mode, then type "?"
+[[keys.command]]
+key = "prefix+shift+r"
+type = "shell"
+command = 'herdr="${HERDR_BIN_PATH:-herdr}"; out=$("$herdr" plugin pane open --plugin copy-search --entrypoint copy --focus) && "$herdr" pane send-text "$(printf "%s" "$out" | jq -r .result.plugin_pane.pane.pane_id)" "?"'
+description = "search backward"
 
 [[keys.command]]
 key = "prefix+u"
