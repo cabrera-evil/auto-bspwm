@@ -42,8 +42,10 @@ CLI_PACKAGES=(
   bc                # precision calculator
   btop              # modern resource monitor
   brightnessctl     # control screen brightness
+  build-essential   # c toolchain (builds herdr plugins)
   chafa             # image-to-ascii converter (fallback for previews)
   cmatrix           # matrix-style terminal animation
+  curl              # download utility
   dos2unix          # convert text file line endings
   ffmpeg            # media processing and conversion
   fd-find           # fast and user-friendly find alternative
@@ -51,6 +53,7 @@ CLI_PACKAGES=(
   htop              # process viewer
   imagemagick       # image conversion and manipulation
   jq                # json processor
+  lazygit           # terminal ui for git
   lsd               # modern ls with icons and colors
   mediainfo         # display media metadata
   fastfetch         # system information tool
@@ -106,6 +109,44 @@ DESKTOP_PACKAGES=(
   xss-lock                # auto screen lock based on inactivity
 )
 
+# "name url"
+OHMYZSH_PLUGINS=(
+  # UX Enhancements
+  "zsh-autosuggestions https://github.com/zsh-users/zsh-autosuggestions"
+  "zsh-syntax-highlighting https://github.com/zsh-users/zsh-syntax-highlighting"
+  "zsh-history-substring-search https://github.com/zsh-users/zsh-history-substring-search"
+  "you-should-use https://github.com/MichaelAquilina/zsh-you-should-use"
+  "zsh-navigation-tools https://github.com/psprint/zsh-navigation-tools"
+  "zsh-autopair https://github.com/hlissner/zsh-autopair"
+  "zsh-ascii-art https://github.com/cabrera-evil/zsh-ascii-art"
+  "fzf-tab https://github.com/Aloxaf/fzf-tab"
+  # Git
+  "git-open https://github.com/paulirish/git-open"
+)
+# GitHub "owner/repo"
+RANGER_PLUGINS=(
+  "maximtrp/ranger-archives"
+  "alexanderjeurissen/ranger_devicons"
+  "MuXiu1997/ranger-fzf-filter"
+  "laggardkernel/ranger-fzf-marks"
+  "jchook/ranger-zoxide"
+)
+# "id repo ref": pinned so every machine gets the same plugins
+HERDR_PLUGINS=(
+  "persiyanov.reviewr persiyanov/herdr-reviewr v0.52.2"                                      # agent diff review
+  "herdr.auto-title kryptamine/herdr-auto-title v0.26.0"                                     # tab and pane names
+  "ntindle.herdr-resurrect ntindle/herdr-resurrect dab5bed632ccb28b480ae1bd601b4f60a41f66f1" # session restore
+  "herdr-navigator thanhdat77/herdr-navigator v0.3.6"                                        # fuzzy jump
+  "cloudmanic.herdr-plus cloudmanic/herdr-plus v0.1.24"                                      # project templates
+  "annotate plannotator/herdr-annotate 12bbd87fabfcf8bd68f2db93ba332117782812f6"             # annotations
+  "drovr AVGVSTVS96/herdr-drovr 03f38edba501f63d3f7044fc99cf3ae55438401e"                    # move panes and tabs
+  "copy-search qq88976321/herdr-copy-search v0.2.0"                                          # pane search
+)
+HERDR_AGENTS=(claude codex opencode pi)
+NVM_VERSION="v0.40.3"
+RUST_MIN_VERSION="1.88.0"
+NODE_MIN_MAJOR=23
+
 # ===================================
 # LOGGING
 # ===================================
@@ -132,21 +173,10 @@ function install_ohmyzsh() {
     log "Installing Oh My Zsh..."
     sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
   }
-  declare -A plugins=(
-    # UX Enhancements
-    ['zsh-autosuggestions']=https://github.com/zsh-users/zsh-autosuggestions
-    ['zsh-syntax-highlighting']=https://github.com/zsh-users/zsh-syntax-highlighting
-    ['zsh-history-substring-search']=https://github.com/zsh-users/zsh-history-substring-search
-    ['you-should-use']=https://github.com/MichaelAquilina/zsh-you-should-use
-    ['zsh-navigation-tools']=https://github.com/psprint/zsh-navigation-tools
-    ['zsh-autopair']=https://github.com/hlissner/zsh-autopair
-    ['zsh-ascii-art']=https://github.com/cabrera-evil/zsh-ascii-art
-    ['fzf-tab']=https://github.com/Aloxaf/fzf-tab
-    # Git
-    ['git-open']=https://github.com/paulirish/git-open
-  )
-  for name in "${!plugins[@]}"; do
-    [[ -d "$ZSH_CUSTOM/plugins/$name" ]] || git clone "${plugins[$name]}" "$ZSH_CUSTOM/plugins/$name"
+  local entry name url
+  for entry in "${OHMYZSH_PLUGINS[@]}"; do
+    read -r name url <<<"$entry"
+    [[ -d "$ZSH_CUSTOM/plugins/$name" ]] || git clone "$url" "$ZSH_CUSTOM/plugins/$name"
   done
   [[ -d "$ZSH_CUSTOM/themes/powerlevel10k" ]] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$ZSH_CUSTOM/themes/powerlevel10k"
   # Copy Oh My Zsh setup to root
@@ -246,6 +276,109 @@ function install_tpm() {
   }
 }
 
+function install_herdr() {
+  if command -v herdr &>/dev/null; then
+    log "Herdr already installed"
+    return
+  fi
+  log "Installing Herdr..."
+  curl -fsSL https://herdr.dev/install.sh | sh
+  success "Herdr installed successfully."
+}
+
+function install_rust() {
+  local version=""
+  version=$(rustc --version 2>/dev/null | awk '{print $2}') || true
+  if [[ -n "$version" ]] && printf '%s\n%s\n' "$RUST_MIN_VERSION" "$version" | sort -CV; then
+    log "Rust $version already installed"
+    return
+  fi
+  log "Installing Rust with rustup..."
+  if command -v rustup &>/dev/null; then
+    rustup default stable
+    rustup update stable
+  else
+    # --no-modify-path: shell profiles are symlinks into this repo
+    curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs |
+      RUSTUP_INIT_SKIP_PATH_CHECK=yes sh -s -- -y --profile minimal --no-modify-path
+  fi
+  success "Rust installed successfully."
+}
+
+# nvm runs in its own shell: it clashes with this script's readonly VERSION and strict mode
+function run_nvm() {
+  bash -c '. "$NVM_DIR/nvm.sh" --no-use && nvm "$@"' nvm "$@"
+}
+
+function node_is_recent() {
+  local major
+  major=$("${1:-node}" -p 'process.versions.node.split(".")[0]' 2>/dev/null) || return 1
+  ((major >= NODE_MIN_MAJOR))
+}
+
+function install_node() {
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  if node_is_recent; then
+    log "Node.js already installed"
+    return
+  fi
+  # An nvm install may exist without being loaded in this shell
+  local node_path=""
+  if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+    node_path=$(run_nvm which node 2>/dev/null) || node_path=""
+  fi
+  if [[ -n "$node_path" ]] && node_is_recent "$node_path"; then
+    log "Node.js already installed with nvm"
+  else
+    log "Installing Node.js with nvm..."
+    # PROFILE=/dev/null: shell profiles are symlinks into this repo
+    [[ -s "$NVM_DIR/nvm.sh" ]] ||
+      curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | PROFILE=/dev/null bash
+    run_nvm install node || abort "Failed to install Node.js."
+    node_path=$(run_nvm which node) || abort "Failed to locate Node.js."
+    success "Node.js installed successfully."
+  fi
+  export PATH="${node_path%/*}:$PATH"
+}
+
+function install_herdr_plugins() {
+  local entry id repo ref installed failed=()
+  for entry in "${HERDR_PLUGINS[@]}"; do
+    read -r id repo ref <<<"$entry"
+    installed=$(herdr plugin list --plugin "$id" --json 2>/dev/null) || installed=""
+    if [[ "$installed" == *"\"$id\""* ]]; then
+      log "Herdr plugin $id already installed"
+      continue
+    fi
+    log "Installing Herdr plugin $id ($ref)..."
+    herdr plugin install "$repo" --ref "$ref" --yes </dev/null || failed+=("$id")
+  done
+  ((${#failed[@]} == 0)) || abort "Failed to install Herdr plugins: ${failed[*]}"
+  success "Herdr plugins installed successfully."
+}
+
+function setup_herdr_config() {
+  local source_dir="$BASE_DIR/config/herdr" target="$HOME/.config/herdr"
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    mkdir -p "$HOME/.config"
+    ln -s "$source_dir" "$target"
+  fi
+  [[ "$target" -ef "$source_dir" ]] ||
+    abort "$target is not linked to $source_dir. Move it aside and run '$SCRIPT_NAME herdr' again."
+  # Restore sessions on startup, like tmux-continuum. An existing file is kept.
+  local resurrect_dir="$target/plugins/config/ntindle.herdr-resurrect"
+  mkdir -p "$resurrect_dir"
+  [[ -f "$resurrect_dir/settings.json" ]] || printf '{ "autoRestore": true }\n' >"$resurrect_dir/settings.json"
+}
+
+function setup_herdr_integrations() {
+  local agent
+  for agent in "${HERDR_AGENTS[@]}"; do
+    command -v "$agent" &>/dev/null || continue
+    herdr integration install "$agent" || warn "Failed to install the Herdr integration for $agent."
+  done
+}
+
 install_zscroll() {
   if command -v zscroll &>/dev/null; then
     log "Zscroll already installed"
@@ -260,18 +393,11 @@ install_zscroll() {
 
 function install_ranger_plugins() {
   local dir="$BASE_DIR/config/ranger/plugins"
-  local plugins=(
-    "maximtrp/ranger-archives"
-    "alexanderjeurissen/ranger_devicons"
-    "MuXiu1997/ranger-fzf-filter"
-    "laggardkernel/ranger-fzf-marks"
-    "jchook/ranger-zoxide"
-  )
 
   mkdir -p "$dir" || return 1
 
   local plugin
-  for plugin in "${plugins[@]}"; do
+  for plugin in "${RANGER_PLUGINS[@]}"; do
     [[ -d "$dir/${plugin##*/}" ]] && continue
     git -C "$dir" clone --depth 1 "https://github.com/$plugin.git" || return 1
   done
@@ -346,12 +472,22 @@ function prompt_reboot() {
 }
 
 function banner() {
-  echo -e "${MAGENTA}              _____            ______"
-  echo -e "______ ____  ___  /______      ___  /___________________      ________ ___"
-  echo -e "_  __ \`/  / / /  __/  __ \     __  __ \_  ___/__  __ \_ | /| / /_  __ \`__ \\"
-  echo -e "/ /_/ // /_/ // /_ / /_/ /     _  /_/ /(__  )__  /_/ /_ |/ |/ /_  / / / / /"
-  echo -e "\__,_/ \__,_/ \__/ \____/      /_.___//____/ _  .___/____/|__/ /_/ /_/ /_/    ${NC}${YELLOW}(${NC}${DIM}By ${NC}${MAGENTA}@cabrera-evil${NC}${YELLOW})${NC}${BLUE}"
-  echo -e "                                             /_/${NC}"
+  printf '%s' "$MAGENTA"
+  cat <<'EOF'
+ █████╗ ██╗   ██╗████████╗ ██████╗
+██╔══██╗██║   ██║╚══██╔══╝██╔═══██╗
+███████║██║   ██║   ██║   ██║   ██║
+██╔══██║██║   ██║   ██║   ██║   ██║
+██║  ██║╚██████╔╝   ██║   ╚██████╔╝
+╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝
+██████╗ ███████╗██████╗ ██╗    ██╗███╗   ███╗
+██╔══██╗██╔════╝██╔══██╗██║    ██║████╗ ████║
+██████╔╝███████╗██████╔╝██║ █╗ ██║██╔████╔██║
+██╔══██╗╚════██║██╔═══╝ ██║███╗██║██║╚██╔╝██║
+██████╔╝███████║██║     ╚███╔███╔╝██║ ╚═╝ ██║
+╚═════╝ ╚══════╝╚═╝      ╚══╝╚══╝ ╚═╝     ╚═╝
+EOF
+  printf '%28s%s(%sBy %s@cabrera-evil%s)%s\n' '' "$YELLOW" "$NC$DIM" "$NC$MAGENTA" "$YELLOW" "$NC"
 }
 
 # ===================================
@@ -370,12 +506,30 @@ ${BOLD}COMMANDS:${NC}
   ${GREEN}desktop${NC}        Install complete desktop environment (cli, packages, fonts, dotfiles, timezone)
   ${GREEN}dotfiles${NC}       Apply dotfiles and symlinks (user + root)
   ${GREEN}fonts${NC}          Install custom fonts
+  ${GREEN}herdr${NC}          Install Herdr, its plugins and agent integrations
   ${GREEN}tz${NC}             Set timezone to \$TIMEZONE
   ${GREEN}shell${NC}          Set default shell to 'zsh'
   ${GREEN}terminal${NC}       Set default terminal emulator to 'kitty'
   ${GREEN}agents${NC}         Install AI agent configs (Claude Code, Codex)
   ${GREEN}help${NC}           Show this help message
   ${GREEN}version${NC}        Show script version
+
+${BOLD}SINGLE STEPS:${NC}
+  ${GREEN}ohmyzsh${NC}        Install Oh My Zsh, its plugins and powerlevel10k
+  ${GREEN}starship${NC}       Install the Starship prompt
+  ${GREEN}tmux${NC}           Install the Tmux Plugin Manager
+  ${GREEN}ranger${NC}         Install ranger plugins
+  ${GREEN}fzf${NC}            Install fzf
+  ${GREEN}rust${NC}           Install Rust (rustup) if missing or too old
+  ${GREEN}node${NC}           Install Node.js (nvm) if missing or too old
+  ${GREEN}packages${NC}       Install desktop packages, system tools, Xorg, sysctl and wallpapers
+  ${GREEN}greenclip${NC}      Install Greenclip
+  ${GREEN}rofi-bluetooth${NC} Install rofi-bluetooth
+  ${GREEN}nm-dmenu${NC}       Install networkmanager-dmenu
+  ${GREEN}zscroll${NC}        Install zscroll
+  ${GREEN}xorg${NC}           Apply the Xorg configuration
+  ${GREEN}sysctl${NC}         Apply the sysctl configuration
+  ${GREEN}wallpapers${NC}     Copy and set wallpapers
 
 ${BOLD}OPTIONS:${NC}
   ${YELLOW}-q, --quiet${NC}                  Minimize output
@@ -399,6 +553,27 @@ function cmd_cli() {
   install_ranger_plugins
   install_fzf
   success "CLI tools installed successfully."
+}
+
+function cmd_herdr() {
+  [[ "$SKIP_BANNER" != true ]] && banner
+  [[ "$USER" == "root" ]] && abort "Do not run this as root!"
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.fzf/bin:$PATH"
+  require_cmd git
+  require_cmd curl
+  require_cmd jq
+  require_cmd cc
+  install_fzf
+  install_rust
+  install_node
+  install_herdr
+  setup_herdr_config
+  install_herdr_plugins
+  setup_herdr_integrations
+  # Apply to a running server; both fail harmlessly when none is running
+  herdr server reload-config &>/dev/null || debug "No Herdr server to reload."
+  herdr plugin action invoke herdr.auto-title.restart &>/dev/null || debug "auto-title starts with the next server."
+  success "Herdr configured successfully."
 }
 
 function cmd_desktop() {
@@ -429,6 +604,9 @@ function cmd_desktop() {
   cmd_dotfiles
   cmd_fonts
   cmd_tz
+
+  # Herdr needs the linked config, so it runs after dotfiles
+  cmd_herdr
 
   success "Environment configured successfully."
 
@@ -575,6 +753,22 @@ main() {
   desktop) cmd_desktop ;;
   dotfiles) cmd_dotfiles ;;
   fonts) cmd_fonts ;;
+  herdr) cmd_herdr ;;
+  ohmyzsh) install_ohmyzsh ;;
+  starship) install_starship ;;
+  tmux) install_tpm ;;
+  ranger) install_ranger_plugins ;;
+  fzf) install_fzf ;;
+  rust) install_rust ;;
+  node) install_node ;;
+  packages) install_desktop_packages ;;
+  greenclip) install_greenclip ;;
+  rofi-bluetooth) install_rofi_bluetooth ;;
+  nm-dmenu) install_networkmanager_dmenu ;;
+  zscroll) install_zscroll ;;
+  xorg) setup_xorg ;;
+  sysctl) setup_sysctl ;;
+  wallpapers) setup_wallpapers ;;
   tz) cmd_tz ;;
   shell) cmd_default_shell ;;
   terminal) cmd_default_terminal_emulator ;;

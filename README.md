@@ -54,6 +54,8 @@ chmod +x init.sh
 ./init.sh
 ```
 
+   `./init.sh` alone lists every command. Use `./init.sh desktop` for the full setup, or run one step, for example `./init.sh herdr`, `./init.sh tmux` or `./init.sh ranger`.
+
 5. **Reboot and select `bspwm`**
 
 After rebooting, select the `bspwm` session from your login manager.
@@ -176,6 +178,23 @@ tmux uses <kbd>Ctrl</kbd> + <kbd>S</kbd> as its prefix unless a shortcut is mark
 - Prefix + <kbd>T</kbd> / <kbd>Shift</kbd> + <kbd>T</kbd>: Use an even horizontal / vertical layout
 - Prefix + <kbd>Shift</kbd> + <kbd>H/J/K/L</kbd>: Swap the current pane left/down/up/right
 - Prefix + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Shift</kbd> + <kbd>R</kbd>: Search pane content forward / backward
+
+## Herdr Shortcuts
+
+Run `./init.sh herdr` to install Herdr, its pinned plugins (`HERDR_PLUGINS` in `init.sh`) and the agent integrations. The prefix is <kbd>Ctrl</kbd> + <kbd>A</kbd>.
+
+- Prefix + <kbd>Shift</kbd> + <kbd>S</kbd> / <kbd>Shift</kbd> + <kbd>R</kbd>: Search pane content forward / backward
+- Prefix + <kbd>U</kbd>: Extract text from the pane
+- Prefix + <kbd>Ctrl</kbd> + <kbd>S</kbd> / <kbd>Ctrl</kbd> + <kbd>R</kbd>: Save / restore the session
+- Prefix + <kbd>D</kbd>: Toggle the agent diff review
+- Prefix + <kbd>A</kbd>: Annotate the selection
+- Prefix + <kbd>T</kbd>: Jump to anything
+- Prefix + <kbd>F</kbd> / <kbd>Shift</kbd> + <kbd>F</kbd>: Open a project / quick actions
+- Prefix + <kbd>M</kbd> / <kbd>Shift</kbd> + <kbd>M</kbd>: Move the pane / tab
+- Prefix + <kbd>Alt</kbd> + <kbd>G</kbd> / <kbd>Alt</kbd> + <kbd>B</kbd>: Open `lazygit` / `btop` in a popup
+- Prefix + <kbd>;</kbd>: Focus the last pane
+- Prefix + <kbd>(</kbd> / <kbd>)</kbd>: Previous / next workspace
+- Prefix + <kbd>Alt</kbd> + <kbd>W</kbd>: Open a worktree
 
 # Software stack
 

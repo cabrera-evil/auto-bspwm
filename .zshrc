@@ -1,5 +1,5 @@
 # Path adjustments
-export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+export PATH=$HOME/.cargo/bin:$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 export PATH=$PATH:/snap/bin
 export PATH=~/.console-ninja/.bin:$PATH
 
