@@ -261,3 +261,7 @@ fi
 if [[ -d "/home/douglas/.lmstudio/bin" ]]; then
   export PATH="/home/douglas/.lmstudio/bin:$PATH"
 fi
+
+# Tools installed by init.sh
+export PATH=$HOME/.cargo/bin:$PATH
+[ -f ~/.fzf.bash ] && . ~/.fzf.bash

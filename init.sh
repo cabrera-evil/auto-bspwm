@@ -29,7 +29,7 @@ fi
 DEBUG=false
 QUIET=false
 SKIP_BANNER=false
-BASE_DIR=$(pwd)
+BASE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 USER=$(whoami)
 TIMEZONE="America/El_Salvador"
 GREENCLIP_URL="https://github.com/erebe/greenclip/releases/latest/download/greenclip"
@@ -171,7 +171,10 @@ function install_ohmyzsh() {
   local ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
   [[ -d "$HOME/.oh-my-zsh" ]] || {
     log "Installing Oh My Zsh..."
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+    local installer
+    installer=$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh) ||
+      abort "Failed to download the Oh My Zsh installer."
+    sh -c "$installer" "" --unattended --keep-zshrc
   }
   local entry name url
   for entry in "${OHMYZSH_PLUGINS[@]}"; do
@@ -287,6 +290,7 @@ function install_herdr() {
 }
 
 function install_rust() {
+  export PATH="$HOME/.cargo/bin:$PATH"
   local version=""
   version=$(rustc --version 2>/dev/null | awk '{print $2}') || true
   if [[ -n "$version" ]] && printf '%s\n%s\n' "$RUST_MIN_VERSION" "$version" | sort -CV; then
@@ -339,6 +343,10 @@ function install_node() {
     success "Node.js installed successfully."
   fi
   export PATH="${node_path%/*}:$PATH"
+  # Warn only: changing the nvm default is the user's choice
+  if ! { node_path=$(run_nvm which default 2>/dev/null) && node_is_recent "$node_path"; }; then
+    warn "New shells may not get Node.js ${NODE_MIN_MAJOR}+. To fix it, run: nvm alias default node"
+  fi
 }
 
 function install_herdr_plugins() {
@@ -351,7 +359,10 @@ function install_herdr_plugins() {
       continue
     fi
     log "Installing Herdr plugin $id ($ref)..."
-    herdr plugin install "$repo" --ref "$ref" --yes </dev/null || failed+=("$id")
+    # herdr-plus downloads its latest release unless VERSION is set; env avoids our readonly VERSION
+    local build_env=()
+    [[ "$id" == cloudmanic.herdr-plus ]] && build_env=("VERSION=$ref")
+    env "${build_env[@]}" herdr plugin install "$repo" --ref "$ref" --yes </dev/null || failed+=("$id")
   done
   ((${#failed[@]} == 0)) || abort "Failed to install Herdr plugins: ${failed[*]}"
   success "Herdr plugins installed successfully."
@@ -406,13 +417,14 @@ function install_ranger_plugins() {
 }
 
 install_fzf() {
-  if command -v fzf &>/dev/null; then
+  if command -v fzf &>/dev/null || [[ -x "$HOME/.fzf/bin/fzf" ]]; then
     log "fzf already installed"
     return
   fi
   log "Installing fzf..."
-  git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
-  ~/.fzf/install --all
+  [[ -d "$HOME/.fzf" ]] || git clone --depth 1 https://github.com/junegunn/fzf.git "$HOME/.fzf"
+  # --no-update-rc: shell profiles are symlinks into this repo
+  "$HOME/.fzf/install" --all --no-update-rc
 }
 
 function setup_wallpapers() {
