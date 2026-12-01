@@ -139,16 +139,8 @@ type = "plugin_action"
 command = "drovr.move-tab"
 description = "move tab"
 
-# Catppuccin Mocha, with a soft mauve-tinted current space/agent row and
-# mauve highlights to match the active kitty tab.
 [theme]
 name = "catppuccin"
-
-[theme.custom]
-sidebar_bg = "#181825"
-active_row_bg = "#2a273b"
-selection_bg = "#45475a"
-accent = "#cba6f7"
 
 [ui.toast]
 delivery = "terminal"
