@@ -139,22 +139,49 @@ type = "plugin_action"
 command = "drovr.move-tab"
 description = "move tab"
 
-# Catppuccin Mocha, with a brighter current space/agent row (surface1) and
+# Catppuccin Mocha, with a soft mauve-tinted current space/agent row and
 # mauve highlights to match the active kitty tab.
 [theme]
 name = "catppuccin"
 
 [theme.custom]
 sidebar_bg = "#181825"
-active_row_bg = "#45475a"
-selection_bg = "#585b70"
+active_row_bg = "#2a273b"
+selection_bg = "#45475a"
 accent = "#cba6f7"
 
 [ui.toast]
 delivery = "terminal"
+delay_seconds = 3
 
 [ui]
 agent_panel_sort = "priority"
 status_indicators = "symbols"
 prompt_new_tab_name = false
 tab_bar_right = [{ type = "zoom" }, { type = "datetime", format = "%H:%M" }]
+tab_bar_right_separator = " · "
+pane_scrollbars = false
+pane_gaps = false
+pane_outer_borders = false
+sidebar_collapsed_mode = "hidden"
+window_title = "{workspace} · {tab}"
+
+[ui.sidebar.spaces]
+rows = [
+	["state_icon", { token = "workspace", bold = true }],
+	[{ token = "branch", fg = "#a6adc8" }, "git_status"],
+]
+
+[ui.sidebar.agents]
+rows = [
+	["state_icon", "machine", { token = "workspace", bold = true }, "state_text"],
+	[{ token = "agent", fg = "#a6adc8" }],
+]
+
+# Claude shows its task title instead of the agent name. No "tab" token: the
+# tab label already carries that title.
+[ui.sidebar.agents.rows_by_agent]
+claude = [
+	["state_icon", "machine", { token = "workspace", bold = true }, "state_text"],
+	[{ token = "terminal_title_stripped", fg = "#a6adc8" }],
+]
