@@ -289,18 +289,38 @@ function install_herdr() {
   success "Herdr installed successfully."
 }
 
+# rustc --version alone passes on a half-installed toolchain (missing cargo or
+# rust-std), so prove that cargo runs and that rustc can link a binary against std.
+function rust_toolchain_works() {
+  local tmp_dir status=0
+  tmp_dir=$(mktemp -d) || return 1
+  printf 'fn main() {}\n' >"$tmp_dir/main.rs"
+  cargo --version &>/dev/null &&
+    rustc --edition 2021 -o "$tmp_dir/main" "$tmp_dir/main.rs" &>/dev/null || status=1
+  rm -rf "$tmp_dir"
+  return "$status"
+}
+
 function install_rust() {
   export PATH="$HOME/.cargo/bin:$PATH"
   local version=""
   version=$(rustc --version 2>/dev/null | awk '{print $2}') || true
   if [[ -n "$version" ]] && printf '%s\n%s\n' "$RUST_MIN_VERSION" "$version" | sort -CV; then
-    log "Rust $version already installed"
-    return
+    if rust_toolchain_works; then
+      log "Rust $version already installed"
+      return
+    fi
+    warn "Rust $version is installed but broken (missing cargo or std); reinstalling."
   fi
   log "Installing Rust with rustup..."
   if command -v rustup &>/dev/null; then
+    # A partial toolchain can't be repaired by "rustup update", which trusts its
+    # component manifest; reinstall it from scratch instead.
+    if [[ -n "$version" ]] && ! rust_toolchain_works; then
+      rustup toolchain uninstall stable
+    fi
+    rustup toolchain install stable --profile minimal
     rustup default stable
-    rustup update stable
   else
     # --no-modify-path: shell profiles are symlinks into this repo
     curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs |
