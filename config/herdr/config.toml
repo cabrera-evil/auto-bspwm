@@ -142,6 +142,9 @@ description = "move tab"
 [theme]
 name = "catppuccin"
 
+[theme.custom]
+active_row_bg = "#2a273b"
+
 [ui.toast]
 delivery = "terminal"
 delay_seconds = 3
