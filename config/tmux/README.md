@@ -43,7 +43,7 @@ Defined in [`tmux.conf`](tmux.conf). The prefix is `Ctrl + S`: press it, release
 | `Shift + Y` | Copy and paste into the pane |
 | `Prefix` `]` | Paste |
 | `Prefix` `y` | Copy the current command line |
-| `Prefix` `Shift + Y` | Copy the current directory |
+| `Prefix` `Shift + Y` | Copy the current directory (same key in herdr) |
 
 ## Plugins
 

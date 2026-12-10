@@ -16,6 +16,7 @@ Defined in [`config.toml`](config.toml). The prefix is `Ctrl + A`. Run `./init.s
 | `Prefix` `x` | Close pane |
 | `Prefix` `m` | Move pane (drovr) |
 | `Prefix` `Shift + P` | Copy pane ID to the clipboard |
+| `Prefix` `Shift + Y` | Copy the pane's current directory to the clipboard (same key as tmux) |
 
 ## Tabs, workspaces and agents
 

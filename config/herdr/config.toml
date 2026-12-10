@@ -48,8 +48,9 @@ type = "shell"
 command = 'pane_id="${HERDR_ACTIVE_PANE_ID:-}"; if command -v xclip >/dev/null 2>&1; then printf "%s" "$pane_id" | xclip -selection clipboard; elif command -v xsel >/dev/null 2>&1; then printf "%s" "$pane_id" | xsel --clipboard --input; elif command -v wl-copy >/dev/null 2>&1; then printf "%s" "$pane_id" | wl-copy; fi'
 description = "copy active pane ID"
 
+# Same key as tmux-yank's "copy current directory".
 [[keys.command]]
-key = "prefix+y"
+key = "prefix+shift+y"
 type = "shell"
 command = 'herdr pane get "${HERDR_ACTIVE_PANE_ID:-}" | jq -r ".result.pane.foreground_cwd // .result.pane.cwd" | tr -d "\n" | xclip -selection clipboard'
 description = "copy active pane path"
