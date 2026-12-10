@@ -161,6 +161,13 @@ ctrl + super + alt + {p,r,s,l}
 	{systemctl poweroff, systemctl reboot, systemctl suspend,i3lock-fancy}
 
 #
+# Network IP: copy / toggle mask
+#
+
+super + alt + {i,m}
+	~/.config/polybar/cuts/scripts/network-utils.sh {copy,toggle-mask}
+
+#
 # Media Controls
 #
 
