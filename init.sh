@@ -44,41 +44,28 @@ CLI_PACKAGES=(
   brightnessctl     # control screen brightness
   build-essential   # c toolchain (builds herdr plugins)
   chafa             # image-to-ascii converter (fallback for previews)
-  cmatrix           # matrix-style terminal animation
   curl              # download utility
   dos2unix          # convert text file line endings
   ffmpeg            # media processing and conversion
-  fd-find           # fast and user-friendly find alternative
   highlight         # syntax highlighter (used in ranger previews)
-  htop              # process viewer
   imagemagick       # image conversion and manipulation
-  jq                # json processor
   lazygit           # terminal ui for git
   lsd               # modern ls with icons and colors
   mediainfo         # display media metadata
   fastfetch         # system information tool
-  ncdu              # terminal disk usage analyzer
   poppler-utils     # pdf text and metadata tools
   python3           # python interpreter
   pipx              # python package installer for user-level packages
   playerctl         # media control from cli
   pamixer           # pulseaudio volume control
   ranger            # terminal file manager
-  ripgrep           # fast recursive search (grep alternative)
   rsync             # file synchronization tool
-  scrub             # secure file eraser
-  screen            # terminal multiplexer (alternative to tmux)
-  shellcheck        # shell script linter
   systemd-timesyncd # time synchronization service
-  sqlite3           # sqlite cli and library (used by data-viewer.nvim)
   tmux              # terminal multiplexer
   trash-cli         # move files to trash
-  tree              # recursive directory listing
-  tty-clock         # terminal-based clock
   ueberzug          # image previews in terminal (for ranger)
   unzip             # unzip utility
   w3m               # terminal web browser (html preview fallback)
-  yq                # yaml processor (jq-like syntax)
   zip               # archive utility
   zoxide            # smarter directory navigator
 )
