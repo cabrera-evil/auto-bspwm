@@ -149,6 +149,9 @@ zstyle ':completion:*' use-compctl false
 ###################################
 source $ZSH/oh-my-zsh.sh
 
+# Drop the interactive (-i) aliases set by common-aliases.
+unalias rm cp mv 2>/dev/null || true
+
 # Keep `common-aliases` loaded but avoid errors when pygmentize is missing.
 if ! command -v pygmentize &> /dev/null; then
   alias -g P='2>&1 | cat'
